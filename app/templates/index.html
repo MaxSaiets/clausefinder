@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card">
+    <h3>Ask a Question</h3>
+    <form hx-post="/ui/query" hx-target="#results" hx-indicator="#spinner">
+        <label for="document_id">Document (optional):</label>
+        <select name="document_id" id="document_id">
+            <option value="">-- All Documents --</option>
+            {% for doc in documents %}
+            <option value="{{ doc.id }}">{{ doc.filename }}</option>
+            {% endfor %}
+        </select>
+        
+        <label for="question">Question:</label>
+        <input type="text" id="question" name="question" required placeholder="e.g., What is the cap on liability?">
+        
+        <button type="submit">Search</button>
+        <span id="spinner" class="loading">Searching and verifying quotes...</span>
+    </form>
+</div>
+
+<div id="results"></div>
+
+<div class="card" style="margin-top: 40px;">
+    <h3>Upload Document</h3>
+    <form hx-post="/ui/upload" hx-target="#upload-status" hx-encoding="multipart/form-data" hx-indicator="#upload-spinner">
+        <input type="file" name="file" accept="application/pdf" required>
+        <button type="submit">Upload &amp; Ingest</button>
+        <span id="upload-spinner" class="loading">Uploading and ingesting (this may take a minute)...</span>
+    </form>
+    <div id="upload-status"></div>
+</div>
+
+{% if documents %}
+<div class="card" style="margin-top: 20px;">
+    <h3>Loaded Documents ({{ documents|length }})</h3>
+    <ul>
+    {% for doc in documents %}
+        <li><strong>{{ doc.filename }}</strong> &mdash; <em>Parser: {{ doc.parser_used }}</em> &mdash; <small>{{ doc.created_at.strftime('%Y-%m-%d %H:%M') }}</small></li>
+    {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% endblock %}

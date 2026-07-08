@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClauseFinder — Legal RAG</title>
+    <meta name="description" content="Strict-quote Legal Document RAG system. Ask questions, get verbatim quotes from your contracts.">
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #1a1a2e;
+            background: #f0f2f5;
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white;
+            padding: 18px 40px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+        }
+
+        header .logo { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.5px; }
+        header .tagline { font-size: 0.85rem; color: #a8b2c8; margin-left: auto; }
+        header .badge {
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            color: #7ee8a2;
+        }
+
+        main {
+            max-width: 860px;
+            margin: 32px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 24px 28px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+            border: 1px solid #e2e8f0;
+        }
+
+        .card h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 5px;
+            margin-top: 14px;
+        }
+
+        label:first-child { margin-top: 0; }
+
+        input[type="text"], select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            color: #1a1a2e;
+            background: #fafafa;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input[type="text"]:focus, select:focus {
+            outline: none;
+            border-color: #0f3460;
+            box-shadow: 0 0 0 3px rgba(15, 52, 96, 0.1);
+            background: white;
+        }
+
+        button[type="submit"], .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #0f3460;
+            color: white;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-top: 14px;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        button[type="submit"]:hover { background: #0a2547; transform: translateY(-1px); }
+        button[type="submit"]:active { transform: translateY(0); }
+
+        input[type="file"] {
+            border: 2px dashed #d1d5db;
+            width: 100%;
+            padding: 14px;
+            border-radius: 6px;
+            background: #fafafa;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .quote {
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            border-left: 4px solid #f59e0b;
+            padding: 12px 16px;
+            margin: 10px 0;
+            font-family: "Georgia", serif;
+            font-size: 0.95rem;
+            line-height: 1.7;
+            border-radius: 0 6px 6px 0;
+            color: #78350f;
+        }
+
+        .breadcrumb {
+            font-size: 0.78rem;
+            color: #9ca3af;
+            font-weight: 500;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .answer-text {
+            font-size: 1rem;
+            line-height: 1.7;
+            color: #1f2937;
+            margin-bottom: 16px;
+        }
+
+        .cost-badge {
+            display: inline-block;
+            background: #f1f5f9;
+            color: #64748b;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-top: 12px;
+        }
+
+        .loading { display: none; color: #6b7280; font-size: 0.85rem; margin-left: 10px; }
+        .htmx-request .loading { display: inline; }
+
+        ul { list-style: none; padding: 0; }
+        ul li {
+            padding: 8px 0;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.9rem;
+        }
+        ul li:last-child { border-bottom: none; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">⚖️ ClauseFinder</div>
+        <span class="badge">Strict-Quote Mode</span>
+        <div class="tagline">Zero-hallucination Legal RAG &mdash; Verbatim answers from your contracts</div>
+    </header>
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

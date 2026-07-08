@@ -1,0 +1,17 @@
+<div class="card" style="border-left: 4px solid #10b981;">
+    <h3>✅ Answer Found</h3>
+    <p class="answer-text">{{ response.answer }}</p>
+    
+    <h4 style="font-size:0.85rem; color:#6b7280; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:12px;">
+        Verbatim Sources (Exact Quotes)
+    </h4>
+    {% for citation in response.citations %}
+    <div style="margin-bottom: 18px;">
+        <div class="breadcrumb">{{ citation.breadcrumb }} &mdash; Page {{ citation.page }}</div>
+        <strong style="font-size:0.9rem; color:#374151;">Clause {{ citation.clause_number or citation.clause_id }}</strong>
+        <div class="quote">{{ citation.quote }}</div>
+    </div>
+    {% endfor %}
+    
+    <div class="cost-badge">💰 Query Cost: ${{ "%.4f"|format(response.cost_usd) }}</div>
+</div>
